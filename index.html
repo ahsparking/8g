@@ -164,6 +164,35 @@
     color:var(--ink);
   }
   input:focus, select:focus, textarea:focus{outline:2px solid var(--sage);outline-offset:1px;}
+
+  .bulk-toggle{
+    display:flex;align-items:center;gap:8px;
+    font-size:0.82rem;font-weight:500;color:#3F5850;
+    text-transform:none;letter-spacing:0;
+    cursor:pointer;
+    background:#F3F7F4;
+    border-radius:9px;
+    padding:9px 10px;
+    margin:-2px 0 2px;
+  }
+  .bulk-toggle input{width:auto;flex-shrink:0;accent-color:var(--sage);}
+
+  .split-preview{
+    background:#FBF6EA;
+    border:1px dashed var(--gold-deep);
+    border-radius:9px;
+    padding:10px 12px;
+    font-family:var(--font-mono);
+    font-size:0.78rem;
+    color:#6B5117;
+    line-height:1.6;
+  }
+  .split-preview .split-title{
+    font-family:var(--font-body);font-weight:600;font-size:0.75rem;
+    text-transform:uppercase;letter-spacing:0.5px;color:var(--gold-deep);
+    margin-bottom:4px;display:block;
+  }
+
   button.primary{
     background:var(--teal);
     color:#fff;
@@ -334,15 +363,28 @@
         <label>Member</label>
         <select id="cMember" required></select>
       </div>
+
+      <label class="bulk-toggle">
+        <input type="checkbox" id="cBulk">
+        <span>This is a bulk payment — covers more than one month</span>
+      </label>
+
       <div class="field-row">
         <div>
-          <label>Amount (₹)</label>
+          <label id="cAmountLabel">Amount (₹)</label>
           <input type="number" id="cAmount" min="1" step="1" required placeholder="1000">
         </div>
-        <div>
-          <label>For month</label>
-          <input type="month" id="cMonth" required>
+        <div id="cMonthsWrap" class="hidden">
+          <label>Number of months</label>
+          <input type="number" id="cMonths" min="2" step="1" value="2">
         </div>
+      </div>
+
+      <div id="cSplitPreview" class="split-preview hidden"></div>
+
+      <div>
+        <label id="cMonthLabel">For month</label>
+        <input type="month" id="cMonth" required>
       </div>
       <div>
         <label>Date paid</label>
@@ -437,6 +479,13 @@ const monthLabel = ym => {
 const dateLabel = d => new Date(d+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
 const initials = name => name.trim().split(/\s+/).slice(0,2).map(w=>w[0].toUpperCase()).join('');
 const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+/** Adds n months to a "YYYY-MM" string, returning a new "YYYY-MM" string. */
+function addMonths(ym, n){
+  const [y,m] = ym.split('-').map(Number);
+  const d = new Date(y, (m-1)+n, 1);
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0');
+}
 
 /*
   Paste your deployed Apps Script Web App URL below (ends in /exec).
@@ -679,18 +728,84 @@ document.getElementById('memberForm').addEventListener('submit', async e=>{
   renderAll();
 });
 
+/* ---------- Bulk payment split ---------- */
+const cBulk = document.getElementById('cBulk');
+const cAmount = document.getElementById('cAmount');
+const cMonths = document.getElementById('cMonths');
+const cMonth = document.getElementById('cMonth');
+const cDate = document.getElementById('cDate');
+const cMonthsWrap = document.getElementById('cMonthsWrap');
+const cSplitPreview = document.getElementById('cSplitPreview');
+const cAmountLabel = document.getElementById('cAmountLabel');
+const cMonthLabel = document.getElementById('cMonthLabel');
+
+function updateSplitPreview(){
+  if(!cBulk.checked){
+    cMonthsWrap.classList.add('hidden');
+    cSplitPreview.classList.add('hidden');
+    cAmountLabel.textContent = 'Amount (₹)';
+    cMonthLabel.textContent = 'For month';
+    return;
+  }
+  cMonthsWrap.classList.remove('hidden');
+  cAmountLabel.textContent = 'Total amount paid (₹)';
+  cMonthLabel.textContent = 'Starting month';
+
+  const total = Number(cAmount.value);
+  const n = Math.max(2, Number(cMonths.value) || 2);
+  const startMonth = cMonth.value;
+  if(!total || !startMonth){
+    cSplitPreview.classList.add('hidden');
+    return;
+  }
+  const per = Math.floor(total / n);
+  const remainder = total - per * n;
+  const lines = [];
+  for(let i=0;i<n;i++){
+    const m = addMonths(startMonth, i);
+    const amt = per + (i === n-1 ? remainder : 0);
+    lines.push(monthLabel(m) + '  —  ' + fmt(amt));
+  }
+  cSplitPreview.classList.remove('hidden');
+  cSplitPreview.innerHTML = '<span class="split-title">Will be recorded as ' + n + ' monthly entries</span>' + lines.join('<br>');
+}
+cBulk.addEventListener('change', updateSplitPreview);
+[cAmount, cMonths, cMonth].forEach(el => el.addEventListener('input', updateSplitPreview));
+
 document.getElementById('contribForm').addEventListener('submit', async e=>{
   e.preventDefault();
   const memberId = document.getElementById('cMember').value;
-  const amount = document.getElementById('cAmount').value;
+  const amount = Number(document.getElementById('cAmount').value);
   const month = document.getElementById('cMonth').value;
   const date = document.getElementById('cDate').value;
   const note = document.getElementById('cNote').value.trim();
   if(!memberId || !amount || !month || !date) return;
-  contributions.push({id:uid(), memberId, amount:Number(amount), month, date, note});
-  await saveKey(KEY_CONTRIB, contributions);
-  e.target.reset();
-  showToast('Contribution recorded');
+
+  if(cBulk.checked){
+    const n = Math.max(2, Number(cMonths.value) || 2);
+    const per = Math.floor(amount / n);
+    const remainder = amount - per * n;
+    for(let i=0;i<n;i++){
+      const m = addMonths(month, i);
+      const amt = per + (i === n-1 ? remainder : 0);
+      const splitNote = 'Bulk payment ' + (i+1) + '/' + n + (note ? ' · ' + note : '');
+      contributions.push({id:uid(), memberId, amount:amt, month:m, date, note:splitNote});
+    }
+    await saveKey(KEY_CONTRIB, contributions);
+    e.target.reset();
+    cBulk.checked = false;
+    cDate.value = todayISO();
+    cMonth.value = new Date().toISOString().slice(0,7);
+    updateSplitPreview();
+    showToast(n + ' months recorded from one bulk payment');
+  } else {
+    contributions.push({id:uid(), memberId, amount, month, date, note});
+    await saveKey(KEY_CONTRIB, contributions);
+    e.target.reset();
+    cDate.value = todayISO();
+    cMonth.value = new Date().toISOString().slice(0,7);
+    showToast('Contribution recorded');
+  }
   renderAll();
 });
 
