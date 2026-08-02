@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="8G Trust">
+<meta name="theme-color" content="#0F3D3E">
+<link rel="manifest" href="./manifest.json">
+<title>8G — Towards Empowerment</title>
+<link rel="icon" type="image/png" href="./icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Work+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#122622;
+    --paper:#F2F5F1;
+    --paper-raised:#FFFFFF;
+    --teal:#0F3D3E;
+    --teal-deep:#0A2B2C;
+    --sage:#2D6A4F;
+    --gold:#E8A33D;
+    --gold-deep:#C7822A;
+    --line:#D8DED8;
+    --danger:#B5473A;
+    --font-display:'Fraunces', serif;
+    --font-body:'Work Sans', sans-serif;
+    --font-mono:'IBM Plex Mono', monospace;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:var(--font-body);
+    -webkit-font-smoothing:antialiased;
+    padding-bottom:60px;
+  }
+  a{color:inherit;}
+
+  /* ---- Passbook Header ---- */
+  .cover{
+    background:linear-gradient(160deg, var(--teal) 0%, var(--teal-deep) 100%);
+    color:#EFEAE0;
+    padding:28px 20px 22px;
+    border-radius:0 0 22px 22px;
+    box-shadow:0 8px 24px rgba(10,43,44,0.25);
+    position:relative;
+    overflow:hidden;
+  }
+  .cover::after{
+    content:"";
+    position:absolute;
+    inset:0;
+    background-image:repeating-linear-gradient(0deg, rgba(255,255,255,0.035) 0px, rgba(255,255,255,0.035) 1px, transparent 1px, transparent 26px);
+    pointer-events:none;
+  }
+  .cover-top{display:flex;align-items:center;gap:14px;position:relative;}
+  .stamp{
+    width:46px;height:auto;
+    flex-shrink:0;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .stamp img{width:100%;height:auto;display:block;}
+  .cover h1{
+    font-family:var(--font-display);
+    font-weight:600;
+    font-size:1.5rem;
+    margin:0;
+    letter-spacing:0.2px;
+  }
+  .cover p{
+    margin:2px 0 0;
+    font-size:0.8rem;
+    letter-spacing:1.5px;
+    text-transform:uppercase;
+    color:#B9C9C3;
+  }
+  .balance-row{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    margin-top:22px;
+    position:relative;
+  }
+  .balance-label{font-size:0.72rem;text-transform:uppercase;letter-spacing:1.5px;color:#9FB4AD;}
+  .balance-amt{font-family:var(--font-mono);font-size:2rem;font-weight:600;color:#fff;margin-top:4px;}
+  .balance-sub{font-family:var(--font-mono);font-size:0.85rem;color:var(--gold);text-align:right;}
+
+  /* ---- Nav Tabs ---- */
+  .tabs{
+    display:flex;
+    gap:6px;
+    margin:16px 14px 0;
+    background:var(--paper-raised);
+    padding:5px;
+    border-radius:14px;
+    box-shadow:0 1px 3px rgba(18,38,34,0.08);
+    overflow-x:auto;
+  }
+  .tab-btn{
+    flex:1;
+    border:none;
+    background:transparent;
+    padding:9px 6px;
+    font-family:var(--font-body);
+    font-weight:600;
+    font-size:0.78rem;
+    color:#6B7E77;
+    border-radius:10px;
+    cursor:pointer;
+    white-space:nowrap;
+    transition:background 0.15s, color 0.15s;
+  }
+  .tab-btn.active{background:var(--teal);color:#fff;}
+
+  main{padding:16px 14px 4px;max-width:640px;margin:0 auto;}
+  .hidden{display:none !important;}
+
+  /* ---- Cards ---- */
+  .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px;}
+  .stat-card{
+    background:var(--paper-raised);
+    border-radius:14px;
+    padding:14px 14px 12px;
+    box-shadow:0 1px 3px rgba(18,38,34,0.07);
+    border-left:3px solid var(--sage);
+  }
+  .stat-card.gold{border-left-color:var(--gold-deep);}
+  .stat-card .label{font-size:0.68rem;text-transform:uppercase;letter-spacing:1px;color:#7A8B84;font-weight:600;}
+  .stat-card .value{font-family:var(--font-mono);font-size:1.25rem;font-weight:600;margin-top:4px;color:var(--teal-deep);}
+
+  h2.section-title{
+    font-family:var(--font-display);
+    font-size:1.05rem;
+    font-weight:600;
+    margin:22px 0 10px;
+    color:var(--teal-deep);
+    display:flex;align-items:center;gap:8px;
+  }
+  h2.section-title::before{content:"";width:14px;height:2px;background:var(--gold-deep);display:inline-block;}
+
+  /* ---- Forms ---- */
+  form.card-form{
+    background:var(--paper-raised);
+    border-radius:14px;
+    padding:14px;
+    box-shadow:0 1px 3px rgba(18,38,34,0.07);
+    display:grid;
+    gap:10px;
+    margin-bottom:18px;
+  }
+  .field-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  label{font-size:0.72rem;font-weight:600;color:#5B6E67;text-transform:uppercase;letter-spacing:0.5px;display:block;margin-bottom:4px;}
+  input, select, textarea{
+    width:100%;
+    padding:9px 10px;
+    border:1px solid var(--line);
+    border-radius:9px;
+    font-family:var(--font-body);
+    font-size:0.9rem;
+    background:#FBFCFA;
+    color:var(--ink);
+  }
+  input:focus, select:focus, textarea:focus{outline:2px solid var(--sage);outline-offset:1px;}
+  button.primary{
+    background:var(--teal);
+    color:#fff;
+    border:none;
+    padding:11px;
+    border-radius:9px;
+    font-weight:600;
+    font-size:0.9rem;
+    cursor:pointer;
+    margin-top:2px;
+    transition:background 0.15s;
+  }
+  button.primary:hover{background:var(--teal-deep);}
+  button.primary:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
+
+  /* ---- Ledger rows ---- */
+  .ledger-group{margin-bottom:14px;}
+  .ledger-group-title{
+    font-family:var(--font-mono);
+    font-size:0.72rem;
+    color:#7A8B84;
+    text-transform:uppercase;
+    letter-spacing:1px;
+    padding:0 4px 6px;
+    display:flex;justify-content:space-between;
+  }
+  .ledger-row{
+    background:var(--paper-raised);
+    border-radius:12px;
+    padding:11px 13px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:7px;
+    box-shadow:0 1px 2px rgba(18,38,34,0.06);
+  }
+  .ledger-row .who{font-weight:600;font-size:0.92rem;}
+  .ledger-row .meta{font-size:0.75rem;color:#7A8B84;margin-top:2px;}
+  .ledger-row .amt{font-family:var(--font-mono);font-weight:600;font-size:0.98rem;color:var(--sage);}
+  .ledger-row .amt.out{color:var(--danger);}
+  .row-actions{display:flex;align-items:center;gap:10px;}
+  .del-btn{
+    background:none;border:none;color:#B7C2BC;cursor:pointer;font-size:1.05rem;padding:2px 4px;line-height:1;
+  }
+  .del-btn:hover{color:var(--danger);}
+  .empty-note{
+    text-align:center;color:#8A9A93;font-size:0.85rem;padding:26px 10px;
+    font-style:italic;
+  }
+
+  .member-chip{
+    background:var(--paper-raised);
+    border-radius:12px;
+    padding:11px 13px;
+    display:flex;justify-content:space-between;align-items:center;
+    margin-bottom:7px;
+    box-shadow:0 1px 2px rgba(18,38,34,0.06);
+  }
+  .member-chip .name{font-weight:600;}
+  .member-chip .sub{font-size:0.75rem;color:#7A8B84;margin-top:2px;}
+  .avatar{
+    width:34px;height:34px;border-radius:50%;
+    background:var(--sage);color:#fff;
+    display:flex;align-items:center;justify-content:center;
+    font-family:var(--font-display);font-weight:600;font-size:0.85rem;
+    flex-shrink:0;
+  }
+  .chip-left{display:flex;align-items:center;gap:10px;}
+
+  .toast{
+    position:fixed;bottom:18px;left:50%;transform:translateX(-50%);
+    background:var(--teal-deep);color:#fff;padding:9px 18px;border-radius:20px;
+    font-size:0.82rem;box-shadow:0 4px 14px rgba(0,0,0,0.2);
+    opacity:0;pointer-events:none;transition:opacity 0.25s, transform 0.25s;
+    z-index:50;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(-4px);}
+
+  .install-note{
+    font-size:0.72rem;color:#8A9A93;text-align:center;margin:20px 0 6px;line-height:1.5;
+  }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <div class="cover-top">
+    <div class="stamp"><img src="./logo.png" alt="8G Towards Empowerment logo"></div>
+    <div>
+      <h1>8G Towards Empowerment</h1>
+      <p>Community Trust Ledger</p>
+    </div>
+  </div>
+  <div class="balance-row">
+    <div>
+      <div class="balance-label">Trust balance</div>
+      <div class="balance-amt" id="hdrBalance">₹0</div>
+    </div>
+    <div class="balance-sub" id="hdrMonth">—</div>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tab-btn active" data-tab="dashboard">Dashboard</button>
+  <button class="tab-btn" data-tab="members">Members</button>
+  <button class="tab-btn" data-tab="contributions">Contributions</button>
+  <button class="tab-btn" data-tab="expenses">Charity</button>
+  <button class="tab-btn" data-tab="settings">Sync</button>
+</div>
+
+<main>
+
+  <!-- DASHBOARD -->
+  <section id="tab-dashboard">
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="label">Total Collected</div>
+        <div class="value" id="statCollected">₹0</div>
+      </div>
+      <div class="stat-card gold">
+        <div class="label">Total Given</div>
+        <div class="value" id="statGiven">₹0</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Members</div>
+        <div class="value" id="statMembers">0</div>
+      </div>
+      <div class="stat-card gold">
+        <div class="label">This Month In</div>
+        <div class="value" id="statThisMonth">₹0</div>
+      </div>
+    </div>
+
+    <h2 class="section-title">Recent Activity</h2>
+    <div id="recentList"></div>
+  </section>
+
+  <!-- MEMBERS -->
+  <section id="tab-members" class="hidden">
+    <h2 class="section-title">Add Member</h2>
+    <form class="card-form" id="memberForm">
+      <div>
+        <label>Full name</label>
+        <input type="text" id="mName" required placeholder="e.g. Priya Raman">
+      </div>
+      <div class="field-row">
+        <div>
+          <label>Phone (optional)</label>
+          <input type="tel" id="mPhone" placeholder="9xxxxxxxxx">
+        </div>
+        <div>
+          <label>Joined</label>
+          <input type="date" id="mJoined" required>
+        </div>
+      </div>
+      <button type="submit" class="primary">Add Member</button>
+    </form>
+
+    <h2 class="section-title">Team</h2>
+    <div id="memberList"></div>
+  </section>
+
+  <!-- CONTRIBUTIONS -->
+  <section id="tab-contributions" class="hidden">
+    <h2 class="section-title">Record Contribution</h2>
+    <form class="card-form" id="contribForm">
+      <div>
+        <label>Member</label>
+        <select id="cMember" required></select>
+      </div>
+      <div class="field-row">
+        <div>
+          <label>Amount (₹)</label>
+          <input type="number" id="cAmount" min="1" step="1" required placeholder="1000">
+        </div>
+        <div>
+          <label>For month</label>
+          <input type="month" id="cMonth" required>
+        </div>
+      </div>
+      <div>
+        <label>Date paid</label>
+        <input type="date" id="cDate" required>
+      </div>
+      <div>
+        <label>Note (optional)</label>
+        <input type="text" id="cNote" placeholder="e.g. paid via UPI">
+      </div>
+      <button type="submit" class="primary">Add Contribution</button>
+    </form>
+
+    <h2 class="section-title">Contribution History</h2>
+    <div id="contribList"></div>
+  </section>
+
+  <!-- EXPENSES / CHARITY -->
+  <section id="tab-expenses" class="hidden">
+    <h2 class="section-title">Record Charity Given</h2>
+    <form class="card-form" id="expenseForm">
+      <div>
+        <label>Given to</label>
+        <input type="text" id="eRecipient" required placeholder="Name of person/family helped">
+      </div>
+      <div>
+        <label>Purpose</label>
+        <input type="text" id="ePurpose" required placeholder="e.g. medical expenses, school fees">
+      </div>
+      <div class="field-row">
+        <div>
+          <label>Amount (₹)</label>
+          <input type="number" id="eAmount" min="1" step="1" required placeholder="5000">
+        </div>
+        <div>
+          <label>Date given</label>
+          <input type="date" id="eDate" required>
+        </div>
+      </div>
+      <div>
+        <label>Approved by</label>
+        <select id="eApprover" required></select>
+      </div>
+      <div>
+        <label>Note (optional)</label>
+        <input type="text" id="eNote" placeholder="Requested by team / outside">
+      </div>
+      <button type="submit" class="primary">Add Charity Entry</button>
+    </form>
+
+    <h2 class="section-title">Charity Given — History</h2>
+    <div id="expenseList"></div>
+  </section>
+
+  <!-- SETTINGS / SYNC -->
+  <section id="tab-settings" class="hidden">
+    <h2 class="section-title">Google Sheets Sync</h2>
+    <form class="card-form" id="settingsForm">
+      <div>
+        <label>Apps Script Web App URL</label>
+        <input type="url" id="sheetsUrl" placeholder="https://script.google.com/macros/s/.../exec">
+      </div>
+      <button type="submit" class="primary">Save & Connect</button>
+    </form>
+    <div id="syncStatus" class="empty-note" style="text-align:left;font-style:normal;"></div>
+    <div class="install-note" style="text-align:left;">
+      Once connected, every member/contribution/charity entry syncs straight to your Google Sheet, and everyone using this app sees the same live data. Leave this blank to keep using local shared storage instead.
+    </div>
+  </section>
+
+  <div class="install-note">8G · Towards Empowerment — shared trust ledger.<br>Add to Home Screen from your browser menu for quick access.</div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const KEY_MEMBERS = 'members';
+const KEY_CONTRIB = 'contributions';
+const KEY_EXPENSE = 'expenses';
+const SHARED = true;
+
+let members = [];
+let contributions = [];
+let expenses = [];
+
+const fmt = n => '₹' + Number(n||0).toLocaleString('en-IN');
+const todayISO = () => new Date().toISOString().slice(0,10);
+const monthLabel = ym => {
+  if(!ym) return '';
+  const [y,m] = ym.split('-');
+  return new Date(y, m-1, 1).toLocaleString('en-IN',{month:'long', year:'numeric'});
+};
+const dateLabel = d => new Date(d+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+const initials = name => name.trim().split(/\s+/).slice(0,2).map(w=>w[0].toUpperCase()).join('');
+const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+/*
+  Paste your deployed Apps Script Web App URL below (ends in /exec).
+  Once set here, every visitor to this page connects to your Sheet
+  automatically — no per-person setup needed. Leave as '' to require
+  each person to paste it manually in the Sync tab instead.
+*/
+const DEFAULT_SHEETS_URL = 'https://script.google.com/macros/s/AKfycbxT0-yIUJJfHyN9SS26iTmOAJX5wbDJExgFO3tKvxEfQIY9jo6TVh3by_ic-7mgtSt2/exec';
+
+let SHEETS_URL = null;
+
+async function loadConfig(){
+  const saved = localStorage.getItem('sheetsUrl');
+  SHEETS_URL = saved || DEFAULT_SHEETS_URL || null;
+  document.getElementById('sheetsUrl').value = SHEETS_URL || '';
+  updateSyncStatus();
+}
+
+function updateSyncStatus(msg, isError){
+  const el = document.getElementById('syncStatus');
+  if(msg){
+    el.textContent = msg;
+    el.style.color = isError ? '#B5473A' : '#2D6A4F';
+    return;
+  }
+  if(SHEETS_URL){
+    el.textContent = 'Connected — data is syncing to your Google Sheet.';
+    el.style.color = '#2D6A4F';
+  } else {
+    el.textContent = 'Not connected yet — currently using local shared storage.';
+    el.style.color = '#7A8B84';
+  }
+}
+
+async function loadAll(){
+  await loadConfig();
+  if(SHEETS_URL){
+    try{
+      const res = await fetch(SHEETS_URL);
+      if(!res.ok) throw new Error('bad response');
+      const json = await res.json();
+      members = (json.members||[]).map(m=>({...m, id:String(m.id)}));
+      contributions = (json.contributions||[]).map(c=>({...c, id:String(c.id), amount:Number(c.amount)}));
+      expenses = (json.expenses||[]).map(e=>({...e, id:String(e.id), amount:Number(e.amount)}));
+      return;
+    }catch(e){
+      updateSyncStatus('Could not reach the Google Sheet — showing local data instead.', true);
+    }
+  }
+  members = await safeGet(KEY_MEMBERS) || [];
+  contributions = await safeGet(KEY_CONTRIB) || [];
+  expenses = await safeGet(KEY_EXPENSE) || [];
+}
+async function safeGet(key){
+  try{
+    const raw = localStorage.getItem('cache:'+key);
+    return raw ? JSON.parse(raw) : null;
+  }catch(e){ return null; }
+}
+async function saveKey(key, val){
+  // Always keep a local cached copy as an offline fallback.
+  try{
+    localStorage.setItem('cache:'+key, JSON.stringify(val));
+  }catch(e){ /* ignore */ }
+
+  if(SHEETS_URL && (key===KEY_MEMBERS || key===KEY_CONTRIB || key===KEY_EXPENSE)){
+    try{
+      await fetch(SHEETS_URL, {
+        method: 'POST',
+        body: JSON.stringify({ sheet: key, data: val })
+      });
+    }catch(e){
+      showToast('Saved locally — Sheet sync failed');
+    }
+  }
+}
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(()=>t.classList.remove('show'), 1800);
+}
+
+/* ---------- Tabs ---------- */
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('main > section').forEach(s=>s.classList.add('hidden'));
+    document.getElementById('tab-'+btn.dataset.tab).classList.remove('hidden');
+  });
+});
+
+/* ---------- Render: Dashboard ---------- */
+function renderDashboard(){
+  const totalIn = contributions.reduce((s,c)=>s+Number(c.amount),0);
+  const totalOut = expenses.reduce((s,e)=>s+Number(e.amount),0);
+  const balance = totalIn - totalOut;
+  document.getElementById('hdrBalance').textContent = fmt(balance);
+  document.getElementById('statCollected').textContent = fmt(totalIn);
+  document.getElementById('statGiven').textContent = fmt(totalOut);
+  document.getElementById('statMembers').textContent = members.length;
+
+  const curMonth = new Date().toISOString().slice(0,7);
+  const thisMonthIn = contributions.filter(c=>c.month===curMonth).reduce((s,c)=>s+Number(c.amount),0);
+  document.getElementById('statThisMonth').textContent = fmt(thisMonthIn);
+  document.getElementById('hdrMonth').textContent = monthLabel(curMonth);
+
+  const activity = [
+    ...contributions.map(c=>({...c, type:'in', when:c.date, who: memberName(c.memberId)})),
+    ...expenses.map(e=>({...e, type:'out', when:e.date, who:e.recipient}))
+  ].sort((a,b)=> b.when.localeCompare(a.when)).slice(0,10);
+
+  const list = document.getElementById('recentList');
+  if(activity.length===0){
+    list.innerHTML = '<div class="empty-note">No entries yet. Start by adding a member and their first contribution.</div>';
+    return;
+  }
+  list.innerHTML = activity.map(a=>`
+    <div class="ledger-row">
+      <div>
+        <div class="who">${escapeHtml(a.who)}</div>
+        <div class="meta">${dateLabel(a.when)} · ${a.type==='in' ? 'Contribution' : escapeHtml(a.purpose||'Charity')}</div>
+      </div>
+      <div class="amt ${a.type==='out'?'out':''}">${a.type==='in'?'+':'−'}${fmt(a.amount)}</div>
+    </div>
+  `).join('');
+}
+
+function memberName(id){
+  const m = members.find(x=>x.id===id);
+  return m ? m.name : '(removed member)';
+}
+
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+/* ---------- Render: Members ---------- */
+function renderMembers(){
+  const list = document.getElementById('memberList');
+  if(members.length===0){
+    list.innerHTML = '<div class="empty-note">No members yet. Add your first trust member above.</div>';
+  } else {
+    list.innerHTML = members.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(m=>`
+      <div class="member-chip">
+        <div class="chip-left">
+          <div class="avatar">${initials(m.name)}</div>
+          <div>
+            <div class="name">${escapeHtml(m.name)}</div>
+            <div class="sub">${m.phone ? escapeHtml(m.phone)+' · ' : ''}joined ${dateLabel(m.joined)}</div>
+          </div>
+        </div>
+        <button class="del-btn" title="Remove member" data-id="${m.id}" data-action="del-member">✕</button>
+      </div>
+    `).join('');
+  }
+  // refresh selects
+  const opts = members.slice().sort((a,b)=>a.name.localeCompare(b.name))
+    .map(m=>`<option value="${m.id}">${escapeHtml(m.name)}</option>`).join('');
+  document.getElementById('cMember').innerHTML = opts || '<option value="">Add a member first</option>';
+  document.getElementById('eApprover').innerHTML = opts || '<option value="">Add a member first</option>';
+}
+
+/* ---------- Render: Contributions ---------- */
+function renderContributions(){
+  const list = document.getElementById('contribList');
+  if(contributions.length===0){
+    list.innerHTML = '<div class="empty-note">No contributions recorded yet.</div>';
+    return;
+  }
+  const groups = {};
+  contributions.forEach(c=>{ (groups[c.month] = groups[c.month]||[]).push(c); });
+  const months = Object.keys(groups).sort().reverse();
+  list.innerHTML = months.map(month=>{
+    const rows = groups[month].slice().sort((a,b)=>b.date.localeCompare(a.date));
+    const subtotal = rows.reduce((s,c)=>s+Number(c.amount),0);
+    return `
+      <div class="ledger-group">
+        <div class="ledger-group-title"><span>${monthLabel(month)}</span><span>${fmt(subtotal)}</span></div>
+        ${rows.map(c=>`
+          <div class="ledger-row">
+            <div>
+              <div class="who">${escapeHtml(memberName(c.memberId))}</div>
+              <div class="meta">${dateLabel(c.date)}${c.note ? ' · '+escapeHtml(c.note) : ''}</div>
+            </div>
+            <div class="row-actions">
+              <div class="amt">+${fmt(c.amount)}</div>
+              <button class="del-btn" data-id="${c.id}" data-action="del-contrib">✕</button>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }).join('');
+}
+
+/* ---------- Render: Expenses ---------- */
+function renderExpenses(){
+  const list = document.getElementById('expenseList');
+  if(expenses.length===0){
+    list.innerHTML = '<div class="empty-note">No charity entries recorded yet.</div>';
+    return;
+  }
+  const rows = expenses.slice().sort((a,b)=>b.date.localeCompare(a.date));
+  list.innerHTML = rows.map(e=>`
+    <div class="ledger-row">
+      <div>
+        <div class="who">${escapeHtml(e.recipient)}</div>
+        <div class="meta">${dateLabel(e.date)} · ${escapeHtml(e.purpose)} · approved by ${escapeHtml(memberName(e.approverId))}${e.note ? ' · '+escapeHtml(e.note) : ''}</div>
+      </div>
+      <div class="row-actions">
+        <div class="amt out">−${fmt(e.amount)}</div>
+        <button class="del-btn" data-id="${e.id}" data-action="del-expense">✕</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderAll(){
+  renderMembers();
+  renderContributions();
+  renderExpenses();
+  renderDashboard();
+}
+
+/* ---------- Form handlers ---------- */
+document.getElementById('memberForm').addEventListener('submit', async e=>{
+  e.preventDefault();
+  const name = document.getElementById('mName').value.trim();
+  const phone = document.getElementById('mPhone').value.trim();
+  const joined = document.getElementById('mJoined').value;
+  if(!name || !joined) return;
+  members.push({id:uid(), name, phone, joined});
+  await saveKey(KEY_MEMBERS, members);
+  e.target.reset();
+  showToast('Member added');
+  renderAll();
+});
+
+document.getElementById('contribForm').addEventListener('submit', async e=>{
+  e.preventDefault();
+  const memberId = document.getElementById('cMember').value;
+  const amount = document.getElementById('cAmount').value;
+  const month = document.getElementById('cMonth').value;
+  const date = document.getElementById('cDate').value;
+  const note = document.getElementById('cNote').value.trim();
+  if(!memberId || !amount || !month || !date) return;
+  contributions.push({id:uid(), memberId, amount:Number(amount), month, date, note});
+  await saveKey(KEY_CONTRIB, contributions);
+  e.target.reset();
+  showToast('Contribution recorded');
+  renderAll();
+});
+
+document.getElementById('expenseForm').addEventListener('submit', async e=>{
+  e.preventDefault();
+  const recipient = document.getElementById('eRecipient').value.trim();
+  const purpose = document.getElementById('ePurpose').value.trim();
+  const amount = document.getElementById('eAmount').value;
+  const date = document.getElementById('eDate').value;
+  const approverId = document.getElementById('eApprover').value;
+  const note = document.getElementById('eNote').value.trim();
+  if(!recipient || !purpose || !amount || !date || !approverId) return;
+  expenses.push({id:uid(), recipient, purpose, amount:Number(amount), date, approverId, note});
+  await saveKey(KEY_EXPENSE, expenses);
+  e.target.reset();
+  showToast('Charity entry recorded');
+  renderAll();
+});
+
+document.getElementById('settingsForm').addEventListener('submit', async e=>{
+  e.preventDefault();
+  const url = document.getElementById('sheetsUrl').value.trim();
+  updateSyncStatus('Connecting…');
+  if(url){
+    try{
+      const res = await fetch(url);
+      if(!res.ok) throw new Error('bad response');
+      await res.json();
+    }catch(err){
+      updateSyncStatus('Could not connect to that URL. Double-check the deployment URL and access settings.', true);
+      return;
+    }
+  }
+  if(url){ localStorage.setItem('sheetsUrl', url); } else { localStorage.removeItem('sheetsUrl'); }
+  SHEETS_URL = url || null;
+  updateSyncStatus();
+  showToast(url ? 'Connected to Google Sheet' : 'Disconnected — using local storage');
+  await loadAll();
+  renderAll();
+});
+
+/* ---------- Delete handlers (event delegation) ---------- */
+document.body.addEventListener('click', async e=>{
+  const btn = e.target.closest('[data-action]');
+  if(!btn) return;
+  const id = btn.dataset.id;
+  const action = btn.dataset.action;
+  if(action==='del-member'){
+    if(!confirm('Remove this member? Their past entries stay in the ledger.')) return;
+    members = members.filter(m=>m.id!==id);
+    await saveKey(KEY_MEMBERS, members);
+  } else if(action==='del-contrib'){
+    if(!confirm('Delete this contribution entry?')) return;
+    contributions = contributions.filter(c=>c.id!==id);
+    await saveKey(KEY_CONTRIB, contributions);
+  } else if(action==='del-expense'){
+    if(!confirm('Delete this charity entry?')) return;
+    expenses = expenses.filter(x=>x.id!==id);
+    await saveKey(KEY_EXPENSE, expenses);
+  }
+  showToast('Removed');
+  renderAll();
+});
+
+/* ---------- Init ---------- */
+(async function init(){
+  document.getElementById('mJoined').value = todayISO();
+  document.getElementById('cDate').value = todayISO();
+  document.getElementById('eDate').value = todayISO();
+  document.getElementById('cMonth').value = new Date().toISOString().slice(0,7);
+  await loadAll();
+  renderAll();
+})();
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
