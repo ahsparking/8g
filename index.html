@@ -313,6 +313,44 @@
   }
   .toast.show{opacity:1;transform:translateX(-50%) translateY(-4px);}
 
+  .modal-overlay{
+    position:fixed;inset:0;
+    background:rgba(10,30,28,0.55);
+    display:flex;align-items:flex-end;justify-content:center;
+    z-index:100;
+    padding:0;
+  }
+  .modal-overlay.hidden{display:none;}
+  .modal-box{
+    background:#fff;
+    border-radius:18px 18px 0 0;
+    padding:22px 20px 24px;
+    width:100%;
+    max-width:480px;
+    box-shadow:0 -6px 24px rgba(0,0,0,0.25);
+    animation:modalUp 0.18s ease-out;
+  }
+  @keyframes modalUp{from{transform:translateY(16px);opacity:0;}to{transform:translateY(0);opacity:1;}}
+  .modal-title{
+    font-family:var(--font-display);font-weight:600;font-size:1.05rem;
+    color:var(--teal-deep);margin-bottom:8px;
+  }
+  .modal-body{
+    font-size:0.86rem;color:#4B5B55;line-height:1.5;margin-bottom:18px;
+  }
+  .modal-actions{display:flex;gap:10px;}
+  .modal-btn{
+    flex:1;padding:12px;border-radius:9px;border:none;
+    font-weight:600;font-size:0.88rem;cursor:pointer;
+  }
+  .modal-btn.cancel{background:#EEF2EF;color:#3F5850;}
+  .modal-btn.danger{background:var(--danger);color:#fff;}
+
+  @media (min-width:480px){
+    .modal-overlay{align-items:center;}
+    .modal-box{border-radius:16px;}
+  }
+
   .install-note{
     font-size:0.72rem;color:#8A9A93;text-align:center;margin:20px 0 6px;line-height:1.5;
   }
@@ -502,6 +540,17 @@
 
 <div class="toast" id="toast"></div>
 
+<div class="modal-overlay hidden" id="confirmModal">
+  <div class="modal-box">
+    <div class="modal-title" id="confirmTitle">Are you sure?</div>
+    <div class="modal-body" id="confirmBody"></div>
+    <div class="modal-actions">
+      <button class="modal-btn cancel" id="confirmCancelBtn">Cancel</button>
+      <button class="modal-btn danger" id="confirmOkBtn">Delete</button>
+    </div>
+  </div>
+</div>
+
 <script>
 const KEY_MEMBERS = 'members';
 const KEY_CONTRIB = 'contributions';
@@ -637,6 +686,35 @@ function showToast(msg){
   showToast._t = setTimeout(()=>t.classList.remove('show'), 1800);
 }
 
+/** Shows a custom confirmation sheet (safer than the browser's confirm(),
+ *  which people tend to reflexively dismiss). Resolves true/false. */
+function confirmAction(title, body, okLabel){
+  return new Promise(resolve=>{
+    const overlay = document.getElementById('confirmModal');
+    document.getElementById('confirmTitle').textContent = title;
+    document.getElementById('confirmBody').textContent = body;
+    const okBtn = document.getElementById('confirmOkBtn');
+    const cancelBtn = document.getElementById('confirmCancelBtn');
+    okBtn.textContent = okLabel || 'Delete';
+    overlay.classList.remove('hidden');
+
+    function cleanup(result){
+      overlay.classList.add('hidden');
+      okBtn.removeEventListener('click', onOk);
+      cancelBtn.removeEventListener('click', onCancel);
+      overlay.removeEventListener('click', onOverlay);
+      resolve(result);
+    }
+    function onOk(){ cleanup(true); }
+    function onCancel(){ cleanup(false); }
+    function onOverlay(e){ if(e.target === overlay) cleanup(false); }
+
+    okBtn.addEventListener('click', onOk);
+    cancelBtn.addEventListener('click', onCancel);
+    overlay.addEventListener('click', onOverlay);
+  });
+}
+
 /* ---------- Tabs ---------- */
 document.querySelectorAll('.tab-btn').forEach(btn=>{
   btn.addEventListener('click', ()=>{
@@ -747,7 +825,6 @@ function renderMembers(){
           <div class="chip-right">
             <div class="chip-total">${fmt(memberTotal(m.id))}</div>
             <span class="chip-caret ${isOpen?'open':''}">▾</span>
-            <button class="del-btn" title="Remove member" data-id="${m.id}" data-action="del-member">✕</button>
           </div>
         </div>
         ${isOpen ? `
@@ -987,16 +1064,24 @@ document.body.addEventListener('click', async e=>{
     return;
   }
 
-  if(action==='del-member'){
-    if(!confirm('Remove this member? Their past entries stay in the ledger.')) return;
-    members = members.filter(m=>m.id!==id);
-    await saveKey(KEY_MEMBERS, members);
-  } else if(action==='del-contrib'){
-    if(!confirm('Delete this contribution entry?')) return;
+  if(action==='del-contrib'){
+    const c = contributions.find(x=>x.id===id);
+    const ok = await confirmAction(
+      'Delete this contribution?',
+      c ? (memberName(c.memberId) + ' · ' + monthLabel(c.month) + ' · ' + fmt(c.amount) + '. This cannot be undone from here.') : 'This cannot be undone from here.',
+      'Delete entry'
+    );
+    if(!ok) return;
     contributions = contributions.filter(c=>c.id!==id);
     await saveKey(KEY_CONTRIB, contributions);
   } else if(action==='del-expense'){
-    if(!confirm('Delete this charity entry?')) return;
+    const x = expenses.find(x=>x.id===id);
+    const ok = await confirmAction(
+      'Delete this charity entry?',
+      x ? (x.recipient + ' · ' + fmt(x.amount) + ' · ' + x.purpose + '. This cannot be undone from here.') : 'This cannot be undone from here.',
+      'Delete entry'
+    );
+    if(!ok) return;
     expenses = expenses.filter(x=>x.id!==id);
     await saveKey(KEY_EXPENSE, expenses);
   }
