@@ -58,7 +58,9 @@ function doPost(e) {
   }
 }
 
-/** Reads a sheet (row 1 = headers) into an array of plain objects. */
+/** Reads a sheet (row 1 = headers) into an array of plain objects.
+ *  Normalizes any auto-converted Date cells back to plain strings so the
+ *  web app (which expects "YYYY-MM-DD" or "YYYY-MM") never sees a Date object. */
 function sheetToObjects(sheet) {
   if (!sheet) return [];
   var values = sheet.getDataRange().getValues();
@@ -71,11 +73,28 @@ function sheetToObjects(sheet) {
     if (row.join('') === '') continue;
     var obj = {};
     for (var j = 0; j < headers.length; j++) {
-      obj[headers[j]] = row[j];
+      var key = headers[j];
+      var val = row[j];
+      obj[key] = normalizeCell(key, val);
     }
     out.push(obj);
   }
   return out;
+}
+
+/** Converts a cell value to the plain string format the app expects. */
+function normalizeCell(key, val) {
+  if (Object.prototype.toString.call(val) !== '[object Date]') {
+    return val;
+  }
+  // Sheets auto-converted this cell to a real Date. Reformat it back to
+  // the plain string format the field is supposed to hold.
+  var tz = Session.getScriptTimeZone();
+  if (key === 'month') {
+    return Utilities.formatDate(val, tz, 'yyyy-MM');
+  }
+  // 'date' and 'joined' (and any other date-like field) -> YYYY-MM-DD
+  return Utilities.formatDate(val, tz, 'yyyy-MM-dd');
 }
 
 /** Clears all data rows (keeps header row) and rewrites from an array of objects. */

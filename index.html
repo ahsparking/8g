@@ -473,10 +473,33 @@ const fmt = n => '₹' + Number(n||0).toLocaleString('en-IN');
 const todayISO = () => new Date().toISOString().slice(0,10);
 const monthLabel = ym => {
   if(!ym) return '';
-  const [y,m] = ym.split('-');
-  return new Date(y, m-1, 1).toLocaleString('en-IN',{month:'long', year:'numeric'});
+  // Defensive: accept "YYYY-MM" or a full ISO timestamp, just in case.
+  const clean = String(ym).slice(0,7);
+  const [y,m] = clean.split('-');
+  if(!y || !m) return String(ym);
+  const d = new Date(Number(y), Number(m)-1, 1);
+  if(isNaN(d)) return String(ym);
+  return d.toLocaleString('en-IN',{month:'long', year:'numeric'});
 };
-const dateLabel = d => new Date(d+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+const dateLabel = d => {
+  if(!d) return '';
+  // Defensive: accept "YYYY-MM-DD" or a full ISO timestamp string.
+  const clean = String(d).slice(0,10);
+  const parsed = new Date(clean+'T00:00:00');
+  if(isNaN(parsed)) return String(d);
+  return parsed.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+};
+/** Coerces any date-ish value (plain string or ISO timestamp) to "YYYY-MM-DD". */
+function normDate(v){
+  if(!v) return v;
+  return String(v).slice(0,10);
+}
+/** Coerces any month-ish value to "YYYY-MM". */
+function normMonth(v){
+  if(!v) return v;
+  return String(v).slice(0,7);
+}
+
 const initials = name => name.trim().split(/\s+/).slice(0,2).map(w=>w[0].toUpperCase()).join('');
 const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 
@@ -527,9 +550,9 @@ async function loadAll(){
       const res = await fetch(SHEETS_URL);
       if(!res.ok) throw new Error('bad response');
       const json = await res.json();
-      members = (json.members||[]).map(m=>({...m, id:String(m.id)}));
-      contributions = (json.contributions||[]).map(c=>({...c, id:String(c.id), amount:Number(c.amount)}));
-      expenses = (json.expenses||[]).map(e=>({...e, id:String(e.id), amount:Number(e.amount)}));
+      members = (json.members||[]).map(m=>({...m, id:String(m.id), joined:normDate(m.joined)}));
+      contributions = (json.contributions||[]).map(c=>({...c, id:String(c.id), amount:Number(c.amount), month:normMonth(c.month), date:normDate(c.date)}));
+      expenses = (json.expenses||[]).map(e=>({...e, id:String(e.id), amount:Number(e.amount), date:normDate(e.date)}));
       return;
     }catch(e){
       updateSyncStatus('Could not reach the Google Sheet — showing local data instead.', true);

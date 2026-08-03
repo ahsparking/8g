@@ -2,7 +2,7 @@
 // Caches the app shell so the app opens instantly and works offline.
 // Data itself always comes fresh from Google Sheets when online.
 
-const CACHE_NAME = '8g-trust-ledger-v1';
+const CACHE_NAME = '8g-trust-ledger-v2';
 const APP_SHELL = [
   './',
   './index.html',
