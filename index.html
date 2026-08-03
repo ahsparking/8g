@@ -270,6 +270,31 @@
     flex-shrink:0;
   }
   .chip-left{display:flex;align-items:center;gap:10px;}
+  .member-chip-wrap{margin-bottom:7px;}
+  .member-chip-wrap .member-chip{margin-bottom:0;}
+  .member-chip.clickable{cursor:pointer;}
+  .member-chip.clickable:active{background:#F5F8F6;}
+  .member-chip.chip-open{border-radius:12px 12px 0 0;}
+  .chip-caret{
+    color:#9AA8A2;font-size:0.8rem;
+    transition:transform 0.15s;
+    display:inline-block;
+  }
+  .chip-caret.open{transform:rotate(180deg);}
+  .member-breakup{
+    background:#F7F9F7;
+    border-radius:0 0 12px 12px;
+    margin-top:-7px;
+    padding-top:9px;
+    box-shadow:0 1px 2px rgba(18,38,34,0.06);
+  }
+  .breakup-row{
+    display:flex;justify-content:space-between;
+    padding:7px 16px 7px 52px;
+    font-size:0.82rem;
+    border-top:1px solid #E9EEEA;
+  }
+  .breakup-amt{font-family:var(--font-mono);font-weight:600;color:var(--sage);}
   .chip-right{display:flex;align-items:center;gap:10px;}
   .chip-total{
     font-family:var(--font-mono);
@@ -688,27 +713,58 @@ function escapeHtml(s){
   return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 
+/** Set of member IDs currently expanded to show their monthly breakup. */
+const expandedMembers = new Set();
+
+/** Builds a month -> total map for one member, sorted newest first. */
+function memberMonthlyBreakup(id){
+  const byMonth = {};
+  contributions.filter(c=>c.memberId===id).forEach(c=>{
+    byMonth[c.month] = (byMonth[c.month]||0) + Number(c.amount||0);
+  });
+  return Object.keys(byMonth).sort().reverse().map(month=>({month, amount: byMonth[month]}));
+}
+
 /* ---------- Render: Members ---------- */
 function renderMembers(){
   const list = document.getElementById('memberList');
   if(members.length===0){
     list.innerHTML = '<div class="empty-note">No members yet. Add your first trust member above.</div>';
   } else {
-    list.innerHTML = members.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(m=>`
-      <div class="member-chip">
-        <div class="chip-left">
-          <div class="avatar">${initials(m.name)}</div>
-          <div>
-            <div class="name">${escapeHtml(m.name)}</div>
-            <div class="sub">${m.phone ? escapeHtml(m.phone)+' · ' : ''}joined ${dateLabel(m.joined)}</div>
+    list.innerHTML = members.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(m=>{
+      const isOpen = expandedMembers.has(m.id);
+      const breakup = isOpen ? memberMonthlyBreakup(m.id) : [];
+      return `
+      <div class="member-chip-wrap">
+        <div class="member-chip clickable ${isOpen?'chip-open':''}" data-action="toggle-member" data-id="${m.id}">
+          <div class="chip-left">
+            <div class="avatar">${initials(m.name)}</div>
+            <div>
+              <div class="name">${escapeHtml(m.name)}</div>
+              <div class="sub">${m.phone ? escapeHtml(m.phone)+' · ' : ''}joined ${dateLabel(m.joined)}</div>
+            </div>
+          </div>
+          <div class="chip-right">
+            <div class="chip-total">${fmt(memberTotal(m.id))}</div>
+            <span class="chip-caret ${isOpen?'open':''}">▾</span>
+            <button class="del-btn" title="Remove member" data-id="${m.id}" data-action="del-member">✕</button>
           </div>
         </div>
-        <div class="chip-right">
-          <div class="chip-total">${fmt(memberTotal(m.id))}</div>
-          <button class="del-btn" title="Remove member" data-id="${m.id}" data-action="del-member">✕</button>
-        </div>
+        ${isOpen ? `
+          <div class="member-breakup">
+            ${breakup.length===0
+              ? '<div class="empty-note" style="padding:14px;">No contributions recorded yet for this member.</div>'
+              : breakup.map(b=>`
+                <div class="breakup-row">
+                  <span>${monthLabel(b.month)}</span>
+                  <span class="breakup-amt">${fmt(b.amount)}</span>
+                </div>
+              `).join('')}
+          </div>
+        ` : ''}
       </div>
-    `).join('');
+    `;
+    }).join('');
   }
   // refresh selects (preserve current selection where possible)
   const opts = members.slice().sort((a,b)=>a.name.localeCompare(b.name))
@@ -923,6 +979,14 @@ document.body.addEventListener('click', async e=>{
   if(!btn) return;
   const id = btn.dataset.id;
   const action = btn.dataset.action;
+
+  if(action==='toggle-member'){
+    if(expandedMembers.has(id)) expandedMembers.delete(id);
+    else expandedMembers.add(id);
+    renderMembers();
+    return;
+  }
+
   if(action==='del-member'){
     if(!confirm('Remove this member? Their past entries stay in the ledger.')) return;
     members = members.filter(m=>m.id!==id);
